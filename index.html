@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sloth Drinks | Digital Menu & QR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo (Arabic) + Inter & Playfair Display (English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sloth: {
+              dark: '#143326',
+              green: '#1e4b38',
+              soft: '#286048',
+              cream: '#f7f3ea',
+              card: '#fffdf8',
+              gold: '#d4af37',
+              goldSoft: '#e8d08b',
+              muted: '#5f6f66'
+            }
+          },
+          fontFamily: {
+            arabic: ['Cairo', 'sans-serif'],
+            english: ['Inter', 'sans-serif'],
+            display: ['Playfair Display', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base styling */
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #0e241b;
+      color: #143326;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* A4 Page container for screen viewing */
+    .menu-page {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto 2rem auto;
+      background: #f7f3ea;
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Dotted leader line for menu items */
+    .item-leader {
+      flex: 1;
+      border-bottom: 1.5px dotted rgba(30, 75, 56, 0.25);
+      margin: 0 8px;
+      position: relative;
+      top: -4px;
+    }
+
+    /* Subtle pattern background for headers */
+    .hero-pattern {
+      background-color: #143326;
+      background-image: radial-gradient(rgba(212, 175, 55, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Print styles for crisp A4 2-page PDF export */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .menu-page {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .menu-page:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+
+    /* QR box center styling */
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Sticky Top Toolbar (Hidden in Print) -->
+  <header class="no-print sticky top-0 z-40 bg-[#0b1d15]/95 backdrop-blur border-b border-sloth-gold/25">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-sloth-gold/20 border border-sloth-gold/50 flex items-center justify-center text-sloth-gold font-display font-bold text-lg">
+          S
+        </div>
+        <div>
+          <h1 class="text-sloth-cream font-bold text-sm sm:text-base leading-tight">Sloth Drinks Menu</h1>
+          <p class="text-sloth-goldSoft/80 text-xs">منيو صفحتين • قابل للطباعة + مولّد QR</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          onclick="openQrModal()"
+          class="px-3.5 py-2 rounded-xl bg-sloth-gold text-sloth-dark font-bold text-xs sm:text-sm shadow-lg hover:bg-sloth-goldSoft transition flex items-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm13 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v3h-2v-3zm3 2h2v1h-2v-1z" />
+          </svg>
+          إنشاء QR Code
+        </button>
+
+        <button
+          onclick="window.print()"
+          class="px-3.5 py-2 rounded-xl bg-sloth-soft text-sloth-cream border border-sloth-gold/40 font-semibold text-xs sm:text-sm hover:bg-sloth-green transition flex items-center gap-2 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-2-4H8v8h8v-8z" />
+          </svg>
+          طباعة / حفظ PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="px-3 sm:px-6 pt-6">
+
+    <!-- =========================================================
+         PAGE 1: HEADER, BEST SELLER DESSERTS & SPECIAL DRINKS
+    ========================================================== -->
+    <section class="menu-page" aria-label="الصفحة الأولى - Best Sellers">
+
+      <!-- Page 1 Header -->
+      <div class="hero-pattern text-sloth-cream px-6 sm:px-10 py-6 sm:py-8 border-b-4 border-sloth-gold">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4 text-center sm:text-right">
+            <!-- Minimal Inline SVG Brand Mark -->
+            <div class="w-16 h-16 rounded-2xl bg-sloth-gold/15 border-2 border-sloth-gold flex items-center justify-center shrink-0">
+              <svg class="w-10 h-10 text-sloth-gold" viewBox="0 0 64 64" fill="none">
+                <path d="M18 22h28l-3 30a6 6 0 01-6 5H27a6 6 0 01-6-5l-3-30z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M14 22h36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                <path d="M36 22l4-12h7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="27" cy="34" r="2.5" fill="currentColor"/>
+                <circle cx="37" cy="34" r="2.5" fill="currentColor"/>
+                <path d="M27 42c2 2.5 8 2.5 10 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-sloth-gold leading-none">Sloth Drinks</h2>
+              <p class="text-sloth-cream/85 text-sm sm:text-base mt-1 font-medium">Sip • Relax • Repeat — قائمة الأكثر مبيعًا والمنيو الكامل</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-sloth-gold/15 border border-sloth-gold/40 px-4 py-2 rounded-full">
+            <span class="w-2.5 h-2.5 rounded-full bg-sloth-gold"></span>
+            <span class="text-xs sm:text-sm font-bold text-sloth-goldSoft">صفحة 1 من 2 • Best Sellers</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page 1 Body -->
+      <div class="p-5 sm:p-8 space-y-7">
+
+        <!-- SECTION: BEST SELLER DESSERTS (Cookies Highlighted) -->
+        <div>
+          <div class="flex items-center justify-between mb-4 border-b border-sloth-green/15 pb-2">
+            <div>
+              <h3 class="text-xl sm:text-2xl font-black text-sloth-dark flex items-center gap-2">
+                الحلويات والآيس كريم
+                <span class="font-english text-sm font-semibold text-sloth-muted uppercase tracking-wider">Desserts & Ice Cream</span>
+              </h3>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-sloth-gold/25 text-sloth-dark border border-sloth-gold/60">
+              ⭐ الكوكيز Best Seller
+            </span>
+          </div>
+
+          <!-- Highlighted Cookies Card + Other Desserts Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+            <!-- HERO CARD: COOKIES -->
+            <div class="md:col-span-5 bg-gradient-to-br from-sloth-dark via-sloth-green to-[#255942] text-sloth-cream rounded-2xl p-5 shadow-lg border-2 border-sloth-gold relative overflow-hidden flex flex-col justify-between">
+              <div class="absolute -left-6 -bottom-6 w-28 h-28 rounded-full bg-sloth-gold/10 pointer-events-none"></div>
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="inline-flex items-center gap-1.5 bg-sloth-gold text-sloth-dark text-xs font-black px-3 py-1 rounded-full shadow">
+                    ★ BEST SELLER
+                  </span>
+                  <span class="text-xs font-english text-sloth-goldSoft/90 font-semibold">Signature Dessert</span>
+                </div>
+                <div class="flex items-center gap-3 my-2">
+                  <div class="w-14 h-14 rounded-2xl bg-sloth-cream/10 border border-sloth-gold/40 flex items-center justify-center shrink-0">
+                    <!-- Cookie Inline SVG -->
+                    <svg class="w-9 h-9 text-sloth-goldSoft" viewBox="0 0 64 64" fill="none">
+                      <circle cx="32" cy="32" r="24" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="3"/>
+                      <circle cx="24" cy="24" r="3" fill="currentColor"/>
+                      <circle cx="38" cy="21" r="2.5" fill="currentColor"/>
+                      <circle cx="42" cy="35" r="3.2" fill="currentColor"/>
+                      <circle cx="28" cy="39" r="3" fill="currentColor"/>
+                      <circle cx="34" cy="29" r="2" fill="currentColor"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 class="font-display text-2xl sm:text-3xl font-extrabold text-sloth-goldSoft leading-none">Cookies</h4>
+                    <p class="text-base font-bold text-sloth-cream mt-1">كوكيز طازجة (الأكثر طلبًا)</p>
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm text-sloth-cream/80 mt-2 leading-relaxed">
+                  مخبوزة بطعم غني وقوام مثالي — الاختيار الأول لعشاق الديزيرت مع مشروبات سلاث.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-sloth-gold/30 flex items-baseline justify-between">
+                <span class="text-xs text-sloth-goldSoft font-semibold">السعر</span>
+                <div class="font-english font-black text-2xl sm:text-3xl text-sloth-gold">
+                  125 <span class="text-xs font-bold text-sloth-cream/80">EGP</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rest of Desserts -->
+            <div class="md:col-span-7 bg-sloth-card rounded-2xl p-4 sm:p-5 border border-sloth-green/15 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+              <!-- Column 1 -->
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Molten Cake <span class="text-xs text-sloth-muted font-normal">مولتن كيك</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">125</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Waffle Flavours <span class="text-xs text-sloth-muted font-normal">نكهات</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">135</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Waffle Fruit <span class="text-xs text-sloth-muted font-normal">فواكه</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">150</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Waffle Pistachio <span class="text-xs text-sloth-muted font-normal">فستق</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">200</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Waffle Sticks <span class="text-xs text-sloth-muted font-normal">ستيكس</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">120</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Mini Pancakes Flavours</span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">115</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Mini Pancakes Fruit</span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">125</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Mini Pancakes Pistachio</span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">130</span>
+                </div>
+              </div>
+
+              <!-- Column 2 -->
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Brownies <span class="text-xs text-sloth-muted font-normal">براونيز</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">110</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Cheese Cake <span class="text-xs text-sloth-muted font-normal">تشيز كيك</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">120</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-semibold text-sloth-dark">Chocolate Cake <span class="text-xs text-sloth-muted font-normal">شوكليت كيك</span></span>
+                  <span class="item-leader"></span>
+                  <span class="font-english font-bold text-sloth-green">120</span>
+                </div>
+
+                <div class="pt-1.5 mt-1 border-t border-sloth-green/10">
+                  <p class="text-[11px] font-bold text-sloth-gold uppercase tracking-wider mb-1 font-english">Ice Cream • الآيس كريم</p>
+                  <div class="flex items-baseline justify-between">
+                    <span class="font-semibold text-sloth-dark">1 Scoop / 2 Scoop / 3 Scoop</span>
+                    <span class="font-english font-bold text-sloth-green">55 / 70 / 80</span>
+                  </div>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <span class="font-semibold text-sloth-dark">Soft Cone <span class="text-xs text-sloth-muted font-normal">كون سوفت</span></span>
+                    <span class="item-leader"></span>
+                    <span class="font-english font-bold text-sloth-green">75</span>
+                  </div>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <span class="font-semibold text-sloth-dark">Sundae <span class="text-xs text-sloth-muted font-normal">صانداي</span></span>
+                    <span class="item-leader"></span>
+                    <span class="font-english font-bold text-sloth-green">95</span>
+                  </div>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <span class="font-semibold text-sloth-dark">Freska Cup <span class="text-xs text-sloth-muted font-normal">كوب فريسكا</span></span>
+                    <span class="item-leader"></span>
+                    <span class="font-english font-bold text-sloth-green">70</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: SPECIAL DRINKS -->
+        <div>
+          <div class="flex items-center justify-between mb-4 border-b border-sloth-green/15 pb-2">
+            <div>
+              <h3 class="text-xl sm:text-2xl font-black text-sloth-dark flex items-center gap-2">
+                المشروبات المميزة
+                <span class="font-english text-sm font-semibold text-sloth-muted uppercase tracking-wider">Special Drinks</span>
+              </h3>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-sloth-green text-sloth-cream">
+              تشكيلة Sloth الخاصة
+            </span>
+          </div>
+
+          <!-- Top 3 Best Seller Special Drinks -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-4">
+            <div class="bg-sloth-card rounded-2xl p-4 border-2 border-sloth-gold shadow-sm relative">
+              <div class="flex items-center justify-between mb-2">
+                <span class="bg-sloth-gold text-sloth-dark text-[10px] font-black px-2.5 py-0.5 rounded-full">★ BEST SELLER</span>
+                <span class="font-english font-black text-lg text-sloth-dark">145 <span class="text-[10px] font-semibold text-sloth-muted">EGP</span></span>
+              </div>
+              <h4 class="font-english font-extrabold text-base text-sloth-green">Browni Tower Shake</h4>
+              <p class="text-xs text-sloth-muted mt-1 leading-relaxed">صوص كيندر + آيس كريم + قطع براونيز</p>
+            </div>
+
+            <div class="bg-sloth-card rounded-2xl p-4 border-2 border-sloth-gold shadow-sm relative">
+              <div class="flex items-center justify-between mb-2">
+                <span class="bg-sloth-gold text-sloth-dark text-[10px] font-black px-2.5 py-0.5 rounded-full">★ BEST SELLER</span>
+                <span class="font-english font-black text-lg text-sloth-dark">145 <span class="text-[10px] font-semibold text-sloth-muted">EGP</span></span>
+              </div>
+              <h4 class="font-english font-extrabold text-base text-sloth-green">Ice Perfecto</h4>
+              <p class="text-xs text-sloth-muted mt-1 leading-relaxed">شيك نوتيلا + شيك لوتس + قطع وافل + صوص شوكولاتة</p>
+            </div>
+
+            <div class="bg-sloth-card rounded-2xl p-4 border-2 border-sloth-gold shadow-sm relative">
+              <div class="flex items-center justify-between mb-2">
+                <span class="bg-sloth-gold text-sloth-dark text-[10px] font-black px-2.5 py-0.5 rounded-full">★ BEST SELLER</span>
+                <span class="font-english font-black text-lg text-sloth-dark">150 <span class="text-[10px] font-semibold text-sloth-muted">EGP</span></span>
+              </div>
+              <h4 class="font-english font-extrabold text-base text-sloth-green">Strawberry Short Cake</h4>
+              <p class="text-xs text-sloth-muted mt-1 leading-relaxed">قطع فراولة + آيس كريم فانيليا + كيك فانيليا + صوص فراولة</p>
+            </div>
+          </div>
+
+          <!-- Remaining Special Drinks Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Fruity Mix</h5>
+                <span class="font-english font-extrabold text-sloth-green">145</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">ميكس فواكه + آيس كريم فانيليا + مانجو</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Atlantis</h5>
+                <span class="font-english font-extrabold text-sloth-green">145</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">صودا + ليمون + نعناع + برتقال + كيوي</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Mojito Candy</h5>
+                <span class="font-english font-extrabold text-sloth-green">135</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">صودا + ليمون + نعناع + كرز + كاندي</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Galaxy</h5>
+                <span class="font-english font-extrabold text-sloth-green">140</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">ميكس بيري + تفاح أخضر + ريد بول</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Spicy Mojito</h5>
+                <span class="font-english font-extrabold text-sloth-green">125</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">صودا + ليمون + نعناع + فلفل حار</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Spring Smoothie</h5>
+                <span class="font-english font-extrabold text-sloth-green">135</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">خوخ + أناناس + سيرب اللافندر</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Slothy Wanka</h5>
+                <span class="font-english font-extrabold text-sloth-green">140</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">وايت شوكليت + جوز هند + آيس كريم فانيليا</p>
+            </div>
+
+            <div class="bg-sloth-card/85 rounded-xl p-3 border border-sloth-green/12">
+              <div class="flex items-baseline justify-between">
+                <h5 class="font-english font-bold text-sloth-dark">Pink Sea</h5>
+                <span class="font-english font-extrabold text-sloth-green">135</span>
+              </div>
+              <p class="text-xs text-sloth-muted mt-0.5">لبان (Bubble Gum) + خوخ + أناناس + صودا</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Page 1 Footer -->
+        <div class="pt-3 border-t border-sloth-green/15 flex items-center justify-between text-xs text-sloth-muted">
+          <span>جميع الأسعار بالجنيه المصري (EGP)</span>
+          <span class="font-english font-semibold text-sloth-green">Sloth Drinks • Page 1 / 2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 2: FULL REMAINING LINEUP (COMPACT MULTI-COLUMN)
+    ========================================================== -->
+    <section class="menu-page" aria-label="الصفحة الثانية - باقي المنيو">
+
+      <!-- Page 2 Compact Header -->
+      <div class="hero-pattern text-sloth-cream px-6 sm:px-8 py-4 border-b-4 border-sloth-gold flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-sloth-gold leading-none">Sloth Drinks</h2>
+          <p class="text-xs sm:text-sm text-sloth-cream/85 mt-1">القائمة الكاملة للمشروبات الباردة والساخنة</p>
+        </div>
+        <span class="text-xs sm:text-sm font-bold text-sloth-goldSoft bg-sloth-gold/15 border border-sloth-gold/40 px-3.5 py-1.5 rounded-full">
+          صفحة 2 من 2 • Full Lineup
+        </span>
+      </div>
+
+      <!-- Page 2 Body: Multi-column packed grid -->
+      <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-[13px] leading-snug">
+
+        <!-- COLUMN 1: Ice Coffee + Frappe -->
+        <div class="space-y-4">
+          <!-- Ice Coffee -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>آيس كوفي</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Ice Coffee</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold">Americano</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Iced Tea</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Iced Coffee</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Iced Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">White Mocha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mocha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Caramel Macchiato</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Spanish Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Kinder Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Pistachio Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">140</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Lotus Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Cappuccino</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Oreo Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Vanilla Cookie Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">130</span></div>
+            </div>
+          </div>
+
+          <!-- Frappe -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>فرابيه</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Frappe</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold">Chocolate</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Vanilla</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Coffee</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Caramel</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Hazelnut</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Lotus</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Nutella</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Cookies</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">White Mocha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mocha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Berries</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Frappuccino Flavors</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">140</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2: Milk Shake + Smoothies -->
+        <div class="space-y-4">
+          <!-- Milk Shake -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>ميلك شيك</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Milk Shake</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold">Strawberry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Chocolate</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Caramel</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Vanilla</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Pistachio</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">155</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Kinder / Hazelnut</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">130</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Berry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mango</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Lotus</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Nutella</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Oreo</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">130</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mocha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline text-sloth-dark bg-sloth-gold/15 px-1.5 py-0.5 rounded-md mt-1">
+                <span class="font-english font-bold">Cotton Candy (إضافة)</span><span class="item-leader"></span><span class="font-english font-black text-sloth-green">+40</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Smoothies -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>سموزي</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Smoothies</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold">Peach</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Apple</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Strawberry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mango</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Pineapple</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Watermelon</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Passion Fruit</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Kiwi</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Orange</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Lemon Mint</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Lemon</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mix Orange</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Berry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3: Cocktails + Boba & Matcha -->
+        <div class="space-y-4">
+          <!-- Cocktails -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>كوكتيلات</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Cocktails</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold">Sun Set</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Sun Shine</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Pina Colada</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Florida</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mojito Passion Fruit</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mojito Strawberry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mojito Mango</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Mojito</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Cosmo</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">115</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Summer Drink</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Cherry Cola</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Hawaii</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Orange Iced Black</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Blue Dragon</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+            </div>
+          </div>
+
+          <!-- Boba & Matcha -->
+          <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+            <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+              <span>بوبا وماتشا</span>
+              <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Boba & Matcha</span>
+            </h3>
+            <div class="space-y-1">
+              <div class="flex items-baseline"><span class="font-english font-semibold text-xs">Mango / Berry / Strawberry Boba</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">135</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Passion Fruit Boba</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">135</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Boba Frappe</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">145</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Boba Latte</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">135</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Ice Chocolate Boba</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">130</span></div>
+              <div class="border-t border-sloth-green/10 my-1.5"></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Ice Matcha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">110</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold text-xs">Cherry / Strawberry Matcha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold text-xs">Berry / Chocolate Matcha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Orange Matcha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+              <div class="flex items-baseline"><span class="font-english font-semibold">Latte Matcha</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">125</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row of Page 2: Fresh Juices + Hot Drinks -->
+      <div class="px-4 sm:px-6 pb-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+        <!-- Fresh Juices -->
+        <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+          <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+            <span>عصائر فريش</span>
+            <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Fresh Juices</span>
+          </h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+            <div class="flex items-baseline"><span class="font-english font-semibold">Mango</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Strawberry</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Guava</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">95</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Lemon</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">90</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Lemon Mint</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">90</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Watermelon</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Kiwi</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">120</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Orange</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+          </div>
+        </div>
+
+        <!-- Hot Drinks -->
+        <div class="bg-sloth-card rounded-2xl p-3.5 border border-sloth-green/15">
+          <h3 class="flex items-center justify-between font-black text-sloth-dark text-sm border-b border-sloth-gold/50 pb-1.5 mb-2">
+            <span>مشروبات ساخنة</span>
+            <span class="font-english text-xs text-sloth-green uppercase tracking-wider">Hot Drinks</span>
+          </h3>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+            <div class="flex items-baseline"><span class="font-english font-semibold">Tea</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">50</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Tea with Mint</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">50</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Green Tea</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">60</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Flavoured Tea</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">65</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Milk Tea</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">70</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Herbs</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">65</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Hot Cider</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">75</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Sahlab</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">85</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Hot Chocolate</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">100</span></div>
+            <div class="flex items-baseline"><span class="font-english font-semibold">Hot White Choc</span><span class="item-leader"></span><span class="font-english font-bold text-sloth-green">105</span></div>
+            <div class="flex items-baseline col-span-2 bg-sloth-gold/15 px-2 py-0.5 rounded-md mt-0.5">
+              <span class="font-english font-bold text-sloth-dark">Slothy Hot Choco</span><span class="item-leader"></span><span class="font-english font-black text-sloth-green">140</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page 2 Footer -->
+      <div class="px-6 py-3 bg-sloth-dark text-sloth-cream/85 text-xs flex items-center justify-between">
+        <span>تم تصحيح الإملاء: Cookies • Lotus • Frappuccino • Passion Fruit • Hazelnut • Sundae</span>
+        <span class="font-english font-semibold text-sloth-goldSoft">Sloth Drinks • Page 2 / 2</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       QR CODE GENERATOR MODAL (No alert/confirm used)
+  ========================================================== -->
+  <div id="qrModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-sloth-cream text-sloth-dark w-full max-w-md rounded-3xl shadow-2xl border-2 border-sloth-gold overflow-hidden">
+      <div class="bg-sloth-dark text-sloth-cream px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-sloth-gold">مولّد QR Code للمنيو</h3>
+          <p class="text-xs text-sloth-cream/75">الصقي رابط المنيو النهائي (Google Drive أو موقع) وحمّلي الكود</p>
+        </div>
+        <button onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-sloth-cream/10 hover:bg-sloth-cream/20 flex items-center justify-center text-sloth-cream cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <label for="qrUrlInput" class="block text-xs font-bold text-sloth-green mb-1.5">رابط المنيو (URL)</label>
+          <input
+            id="qrUrlInput"
+            type="url"
+            dir="ltr"
+            placeholder="https://drive.google.com/file/d/..."
+            value="https://drive.google.com/"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-sloth-green/30 bg-white text-sm font-english focus:outline-none focus:ring-2 focus:ring-sloth-gold"
+          />
+        </div>
+
+        <button
+          onclick="generateQrCode()"
+          class="w-full py-2.5 rounded-xl bg-sloth-green text-sloth-cream font-bold text-sm hover:bg-sloth-dark transition cursor-pointer"
+        >
+          توليد الكود الآن
+        </button>
+
+        <!-- QR Render Area -->
+        <div class="bg-white rounded-2xl p-5 border border-dashed border-sloth-green/30 text-center">
+          <div id="qrcode" class="inline-block"></div>
+          <p id="qrStatus" class="text-xs text-sloth-muted mt-2">جاهز للطباعة أو وضعه على الترابيزات</p>
+        </div>
+
+        <button
+          onclick="downloadQrPng()"
+          class="w-full py-2.5 rounded-xl bg-sloth-gold text-sloth-dark font-extrabold text-sm hover:bg-sloth-goldSoft transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          تحميل QR Code كصورة PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    let qrInstance = null;
+
+    function openQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      generateQrCode();
+    }
+
+    function closeQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function generateQrCode() {
+      const input = document.getElementById('qrUrlInput');
+      const status = document.getElementById('qrStatus');
+      const container = document.getElementById('qrcode');
+      const url = (input.value || '').trim();
+
+      if (!url) {
+        status.textContent = 'من فضلك اكتبي أو الصقي رابطًا صحيحًا أولًا.';
+        status.className = 'text-xs text-red-600 mt-2 font-bold';
+        return;
+      }
+
+      container.innerHTML = '';
+      try {
+        qrInstance = new QRCode(container, {
+          text: url,
+          width: 196,
+          height: 196,
+          colorDark: '#143326',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        status.textContent = 'تم توليد الكود بنجاح • جاهز للتحميل';
+        status.className = 'text-xs text-sloth-green mt-2 font-semibold';
+      } catch (err) {
+        status.textContent = 'حدث خطأ أثناء توليد الكود، تأكدي من الرابط.';
+        status.className = 'text-xs text-red-600 mt-2 font-bold';
+      }
+    }
+
+    function downloadQrPng() {
+      const container = document.getElementById('qrcode');
+      const status = document.getElementById('qrStatus');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+
+      let dataUrl = '';
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+
+      if (!dataUrl) {
+        status.textContent = 'اضغطي على توليد الكود أولًا.';
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'sloth-drinks-qr-menu.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      status.textContent = 'تم تحميل الصورة بنجاح!';
+      status.className = 'text-xs text-sloth-green mt-2 font-bold';
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('qrModal').addEventListener('click', function (e) {
+      if (e.target === this) closeQrModal();
+    });
+  </script>
+</body>
+</html>
